@@ -2,7 +2,9 @@
 
 ## 1 · This machine
 
-- [ ] 1.1 (Unit) Install Docker on openSUSE and check Bun runs through npx, then install deps and run the suite green before any change — R1.2, R2.1
+- [x] 1.1 (Unit) Install Docker on openSUSE and check Bun runs through npx, then install deps and run the suite green before any change — R1.2, R2.1
+- [x] 1.2 (Unit) Make the three tests that assume a Windows host pass on Linux — R1.2
+  _Reason the Linux baseline failed on a UNC path, a case-insensitive file system and the host's /tmp_
 
 ## 2 · Packages
 
