@@ -1,0 +1,22 @@
+# Linux build — tasks
+
+## 1 · This machine
+
+- [ ] 1.1 (Unit) Install Docker on openSUSE and check Bun runs through npx, then install deps and run the suite green before any change — R1.2, R2.1
+
+## 2 · Packages
+
+- [ ] 2.1 (Unit) Add the Linux targets to electron-builder and a `dist:linux` script, and build the AppImage and .deb — R1.1
+  _Depends 1.1_
+- [ ] 2.2 (Unit) Allow Linux in the CLI package, list `bun-linux-x64` in the build script, and build the binary — R1.2, R1.3
+  _Depends 1.1_
+
+## 3 · Files the sandbox wrote
+
+- [ ] 3.1 (TDD) Hand a folder back to the host user through Docker when its removal is refused on Linux, and route the sandbox's recursive removals through it — R2.1, R2.2
+  _Depends 1.1_
+
+## 4 · Running it
+
+- [ ] 4.1 (Unit) Smoke-test the AppImage and the CLI with a real task, fix what breaks, and record the release spec's delta — R1.1, R1.2, R2.1
+  _Depends 2.1, 2.2, 3.1_
