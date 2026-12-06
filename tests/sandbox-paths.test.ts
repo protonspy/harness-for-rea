@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
+import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { beforeAll, describe, expect, it } from "vitest"
-import { PathRejected, removeTree, resolveRequested, resolveTarget } from "../src/main/sandbox/paths"
+import { PathRejected, reclaimForHost, removeTree, resolveRequested, resolveTarget } from "../src/main/sandbox/paths"
 import { dockerExecBuffer } from "../src/main/sandbox/taskbox"
 import { SPECIALIST_IMAGE } from "../src/main/sandbox/docker"
 
@@ -101,6 +101,58 @@ describe("removing a folder a container wrote into (specs/task-persistence R4.1)
     expect(readFileSync(join(elsewhere, "keep.txt"), "utf8")).toBe("keep")
     // a folder already gone is nothing to do
     expect(() => removeTree(dir)).not.toThrow()
+  })
+})
+
+/* specs/linux-build R2: a root container's files, which the host user may not delete, handed back first. */
+describe.skipIf(process.platform !== "linux" || process.getuid?.() === 0)("a folder the host user may not delete (specs/linux-build R2)", () => {
+  // A read-only parent stands in for a root-owned one: unlinking inside it fails with EACCES.
+  function locked(link?: string) {
+    const dir = join(mkdtempSync(join(tmpdir(), "hfr-rm-")), "task")
+    mkdirSync(join(dir, "lib"), { recursive: true })
+    writeFileSync(join(dir, "lib", "f"), "x")
+    if (link) symlinkSync(link, join(dir, "lib", "out"))
+    chmodSync(join(dir, "lib"), 0o555)
+    return dir
+  }
+
+  it("hands the folder back and removes it", () => {
+    const dir = locked()
+    const calls: string[] = []
+    removeTree(dir, (d) => (calls.push(d), chmodSync(join(d, "lib"), 0o755), true))
+    expect(existsSync(dir)).toBe(false)
+    expect(calls).toEqual([dir])
+  })
+
+  it("throws the removal error and keeps the folder when handing it back fails", () => {
+    const dir = locked()
+    expect(() => removeTree(dir, () => false)).toThrow(/EACCES/)
+    expect(existsSync(join(dir, "lib", "f"))).toBe(true)
+    chmodSync(join(dir, "lib"), 0o755)
+  })
+
+  it("never hands back a folder it can remove", () => {
+    const dir = join(mkdtempSync(join(tmpdir(), "hfr-rm-")), "task")
+    mkdirSync(dir)
+    let called = false
+    removeTree(dir, () => (called = true))
+    expect(called).toBe(false)
+    expect(existsSync(dir)).toBe(false)
+  })
+
+  it("leaves what a link inside points at untouched", () => {
+    const top = mkdtempSync(join(tmpdir(), "hfr-rm-"))
+    writeFileSync(join(top, "keep.txt"), "keep")
+    const dir = locked(join(top, "keep.txt"))
+    removeTree(dir, (d) => (chmodSync(join(d, "lib"), 0o755), true))
+    expect(existsSync(dir)).toBe(false)
+    expect(readFileSync(join(top, "keep.txt"), "utf8")).toBe("keep")
+  })
+
+  it("refuses the root, the home folder and a relative path without starting Docker", () => {
+    expect(reclaimForHost("/")).toBe(false)
+    expect(reclaimForHost(homedir())).toBe(false)
+    expect(reclaimForHost("relative/dir")).toBe(false)
   })
 })
 

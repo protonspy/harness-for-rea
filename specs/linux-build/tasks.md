@@ -18,7 +18,7 @@
 
 ## 3 · Files the sandbox wrote
 
-- [ ] 3.1 (TDD) Hand a folder back to the host user through Docker when its removal is refused on Linux, and route the sandbox's recursive removals through it — R2.1, R2.2
+- [x] 3.1 (TDD) Hand a folder back to the host user through Docker when its removal is refused on Linux, and route the sandbox's recursive removals through it — R2.1, R2.2
   _Depends 1.1_
 
 ## 4 · Running it
