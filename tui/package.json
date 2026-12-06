@@ -22,7 +22,8 @@
   },
   "os": [
     "win32",
-    "darwin"
+    "darwin",
+    "linux"
   ],
   "dependencies": {
     "@napi-rs/keyring": "2.1.2",

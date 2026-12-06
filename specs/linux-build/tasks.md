@@ -10,7 +10,7 @@
 
 - [x] 2.1 (Unit) Add the Linux targets to electron-builder and a `dist:linux` script, and build the AppImage and .deb — R1.1
   _Depends 1.1_
-- [ ] 2.2 (Unit) Allow Linux in the CLI package, list `bun-linux-x64` in the build script, and build the binary — R1.2, R1.3
+- [x] 2.2 (Unit) Allow Linux in the CLI package, list `bun-linux-x64` in the build script, and build the binary — R1.2, R1.3
   _Depends 1.1_
 
 - [x] 2.3 (TDD) Build the packaged page's URL with `pathToFileURL`, so the app's own calls are not rejected on a POSIX path — R1.1

@@ -56,7 +56,10 @@ Done when `npm run dist:linux` leaves both files in `dist/` and the AppImage ope
 
 **2.2 — CLI.** `tui/package.json` `os` becomes `["win32", "darwin", "linux"]`; the doc comment of
 `scripts/build-cli.ts` lists `bun-linux-x64`. Done when `npx -y bun@1.4.4 scripts/build-cli.ts binary bun-linux-x64 cli`
-then `./cli/harness-for-rea --version` prints `0.5.0`.
+then `./cli/harness-for-rea --version` prints `0.5.0`. Bun keeps OpenTUI's `OPENTUI_LIBC=musl` branch, so first
+install its musl library at core's exact version, as the macOS release job does for x64:
+`npm install --no-save --force --ignore-scripts "@opentui/core-linux-x64-musl@$(node -p "JSON.parse(require('fs').readFileSync('node_modules/@opentui/core/package.json')).version")"`
+— `require('@opentui/core/package.json')` fails on Node 26 (not exported) and silently installs the latest instead.
 
 **3.1 — ownership.** In `src/main/sandbox/paths.ts`:
 
