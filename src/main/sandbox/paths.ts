@@ -125,7 +125,8 @@ function walkRemove(dir: string) {
   Give a folder a root container wrote back to the user running the app, through a throwaway container that sees only
   that folder: a link inside it resolves in the container, never on the host, and `chown -h` changes a link, not what
   it points at. It only changes owners; the removal stays in `walkRemove`. False, without Docker, as root or for a
-  path that is not absolute, is a file system root, or is the home folder.
+  path that is not absolute, not a real folder, reached through a link, a file system root, or the home folder. Only
+  for a folder the app made and a container cannot replace: never an entry a container named.
 */
 export function reclaimForHost(dir: string): boolean {
   const uid = process.getuid?.()
@@ -134,12 +135,21 @@ export function reclaimForHost(dir: string): boolean {
   if (!isAbsolute(dir)) return false
   const abs = resolve(dir)
   if (abs === parse(abs).root || abs === resolve(homedir())) return false
+  // Docker resolves a bind source on the host: a link, or a path through one, would hand it what the link points at.
+  try {
+    if (!lstatSync(abs).isDirectory() || realpathSync.native(abs) !== abs) return false
+  } catch {
+    return false
+  }
   try {
     const r = spawnSync(
       "docker",
       [
         "run",
         "--rm",
+        // the image is the app's: a missing one is an error now, never a pull from a registry
+        "--pull",
+        "never",
         "--user",
         "0:0",
         "--cap-drop",
@@ -163,7 +173,9 @@ export function reclaimForHost(dir: string): boolean {
         `${uid}:${gid}`,
         "/x",
       ],
-      { stdio: "ignore", timeout: 120_000 },
+      // shortcut: blocks the main process while it runs (seconds for a typical task), make the delete path async if a
+      // huge root-written tree makes it noticeable
+      { stdio: "ignore", timeout: 600_000 },
     )
     return r.status === 0
   } catch {

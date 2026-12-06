@@ -81,6 +81,10 @@ install its musl library at core's exact version, as the macOS release job does 
     never on the host. `chown -h` changes a link itself and does not follow it.
   - The container gets `--network none` and only the `CHOWN`, `DAC_OVERRIDE` and `FOWNER` capabilities.
   - `spawnSync` is called with an argument array and no shell.
+  - Docker resolves a bind source on the host, so a link would hand the container what it points at: `reclaimForHost`
+    refuses anything that is not a real folder or whose real path differs, and a caller never passes a path a
+    container named — `clearAskChannel` reclaims the channel itself, not its entries (found in the final review: a
+    planted `ask/x -> /` would have made the host's `/` the user's). `--pull never`: a missing image fails at once.
   - `reclaimForHost` returns false without starting Docker when the app runs as root, when the path is not
     absolute, or when the path is `/` or the user's home folder.
 - Route the recursive removals of container-written folders through `removeTree`:

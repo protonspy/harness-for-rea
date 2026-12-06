@@ -42,7 +42,7 @@ import {
   type Mode,
 } from "./sandbox/docker"
 import { applyPatch, makePatch, PatchConflict } from "./sandbox/patch"
-import { PathRejected, removeTree } from "./sandbox/paths"
+import { PathRejected, reclaimForHost, removeTree } from "./sandbox/paths"
 import { renderPrompt, renderSystemPrompt, scrubPaths } from "./sandbox/prompt"
 import { SandboxError, type Box, type TaskSandboxes } from "./sandbox/specialistbox"
 import { askDir, prepareWorkspace, rebaseSnapshot, writeSystemPrompt, type PreparedFile, type Workspace } from "./sandbox/workspace"
@@ -327,7 +327,8 @@ export function writeIntegrations(runDir: string, offered: OfferedIntegration[],
 /** Empty a sandbox's ask channel, so an earlier delegation's questions are not answered again (specs/specialist-sandbox R4.8). */
 function clearAskChannel(ws: Workspace) {
   const dir = askDir(ws.runDir)
-  for (const name of existsSync(dir) ? readdirSync(dir) : []) removeTree(join(dir, name))
+  // An entry's name is the container's: reclaim the channel the app made, never what the container put in it.
+  for (const name of existsSync(dir) ? readdirSync(dir) : []) removeTree(join(dir, name), () => reclaimForHost(dir))
 }
 
 /**

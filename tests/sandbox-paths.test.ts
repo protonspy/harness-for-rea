@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { beforeAll, describe, expect, it } from "vitest"
@@ -149,6 +149,29 @@ describe.skipIf(process.platform !== "linux" || process.getuid?.() === 0)("a fol
     expect(readFileSync(join(top, "keep.txt"), "utf8")).toBe("keep")
   })
 
+  it("refuses a link, or a path through one, without starting Docker: Docker would mount what it points at", () => {
+    const top = realpathSync(mkdtempSync(join(tmpdir(), "hfr-rm-")))
+    mkdirSync(join(top, "real"))
+    symlinkSync("/", join(top, "root"))
+    symlinkSync(join(top, "real"), join(top, "via"))
+    writeFileSync(join(top, "file"), "x")
+    // a docker on PATH that records being started and succeeds
+    const bin = join(top, "bin")
+    mkdirSync(bin)
+    writeFileSync(join(bin, "docker"), `#!/bin/sh\ntouch "${join(top, "started")}"\n`, { mode: 0o755 })
+    const path = process.env.PATH
+    process.env.PATH = `${bin}:${path}`
+    try {
+      for (const p of ["root", "via", "missing", "file"]) expect(reclaimForHost(join(top, p)), p).toBe(false)
+      expect(existsSync(join(top, "started"))).toBe(false)
+      // the fake works: a real folder does start it
+      expect(reclaimForHost(join(top, "real"))).toBe(true)
+      expect(existsSync(join(top, "started"))).toBe(true)
+    } finally {
+      process.env.PATH = path
+    }
+  })
+
   it("refuses the root, the home folder and a relative path without starting Docker", () => {
     expect(reclaimForHost("/")).toBe(false)
     expect(reclaimForHost(homedir())).toBe(false)
@@ -179,5 +202,31 @@ describe.skipIf(!process.env.HFR_DOCKER)("removing what a container made on a bi
     expect(r.code).toBe(0)
     removeTree(dir)
     expect(existsSync(dir)).toBe(false)
+  }, 60_000)
+
+  it("never hands back what a link a root container planted points at (specs/linux-build R2.1)", async () => {
+    const top = realpathSync(mkdtempSync(join(tmpdir(), "hfr-rm-")))
+    const ask = join(top, "ask")
+    mkdirSync(ask)
+    // the container makes a root folder, links to it from the channel by its host path, and takes the channel
+    const r = await dockerExecBuffer([
+      "run",
+      "--rm",
+      "--user",
+      "0:0",
+      ...SECURITY_OPTS,
+      "--mount",
+      `type=bind,source=${top},target=${top}`,
+      "--entrypoint",
+      "sh",
+      SPECIALIST_IMAGE,
+      "-c",
+      `mkdir ${top}/victim && ln -s ${top}/victim ${ask}/x && chown root:root ${ask} && chmod 755 ${ask}`,
+    ])
+    expect(r.code).toBe(0)
+    removeTree(join(ask, "x"), () => reclaimForHost(ask))
+    expect(existsSync(join(ask, "x"))).toBe(false)
+    expect(statSync(join(top, "victim")).uid).toBe(0)
+    removeTree(top)
   }, 60_000)
 })
