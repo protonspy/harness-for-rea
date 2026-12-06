@@ -140,7 +140,8 @@ describe("creating a project (R1.1–R1.3, R1.7)", () => {
 
   it("takes only absolute local paths from the renderer, and never the app's own data", async () => {
     expect(() => localPath("relative/game.apk")).toThrow(/not an absolute path/)
-    expect(() => localPath(String.raw`\\host\share\game.apk`)).toThrow(/network or device path/)
+    // Backslashes are a UNC path only on Windows; elsewhere the same string is a relative name.
+    expect(() => localPath(String.raw`\\host\share\game.apk`)).toThrow(process.platform === "win32" ? /network or device path/ : /not an absolute path/)
     expect(() => localPath("//host/share/game.apk")).toThrow(/network or device path/)
     expect(() => detectTarget("game.apk")).toThrow(/not an absolute path/)
     const src = join(base, "src4")
