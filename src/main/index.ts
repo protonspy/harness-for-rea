@@ -7,7 +7,7 @@ import { makeDispatcher } from "./ipc"
 import { SchemaTooNew } from "./db"
 import { keyringStore } from "./keys"
 import { electronKeyStore } from "./keys-electron"
-import { lockNavigation, webPreferences } from "./window"
+import { appPageUrl, lockNavigation, webPreferences } from "./window"
 
 /*
   The Electron shell around the core (src/main/core.ts): one hardened window, the validated IPC dispatcher carrying
@@ -18,7 +18,7 @@ let win: BrowserWindow | null = null
 const DEV = process.env.ELECTRON_RENDERER_URL
 
 function page(): string {
-  return DEV ?? new URL(`file:///${join(__dirname, "../renderer/index.html").replace(/\\/g, "/")}`).href
+  return DEV ?? appPageUrl(join(__dirname, "../renderer/index.html"))
 }
 
 function push(p: Push) {
