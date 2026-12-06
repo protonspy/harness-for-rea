@@ -96,7 +96,7 @@ describe("a sandbox's docker run arguments (R1.1–R1.3)", () => {
     expect(after(args, "--user")).toEqual(["0:0"])
     expect(after(args, "--cap-drop")).toEqual(["ALL"])
     expect(after(args, "--cap-add")).toEqual(INSTALL_CAPS)
-    expect(after(args, "--security-opt")).toEqual(["no-new-privileges"])
+    expect(after(args, "--security-opt")).toEqual(["no-new-privileges", ...(process.platform === "linux" ? ["label=disable"] : [])])
     expect(args).not.toContain("--read-only")
     expect(args).not.toContain("--privileged")
     expect(args).not.toContain("--network")

@@ -205,7 +205,7 @@ describe("docker run arguments (R2.1–R2.3, R3.2, R3.3)", () => {
     expect(after(args, "--cap-add")).toEqual(INSTALL_CAPS)
     expect(INSTALL_CAPS).not.toContain("NET_RAW")
     expect(INSTALL_CAPS).not.toContain("SYS_ADMIN")
-    expect(after(args, "--security-opt")).toEqual(["no-new-privileges"])
+    expect(after(args, "--security-opt")).toEqual(["no-new-privileges", ...(process.platform === "linux" ? ["label=disable"] : [])])
     expect(args).not.toContain("--read-only")
     expect(args).not.toContain("--privileged")
     expect(args.join(" ")).not.toMatch(/docker\.sock/)

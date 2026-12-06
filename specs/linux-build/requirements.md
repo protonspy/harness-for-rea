@@ -15,6 +15,10 @@ Build and run the desktop app and the CLI/TUI on Linux x64, first locally, later
 - **R2.1** If a folder the app removes holds entries the host user may not delete, because a root container wrote them, then the app shall hand the folder back to the host user through Docker on Linux and remove it again.
 - **R2.2** If handing the folder back fails, then the app shall throw the original removal error, keeping what it could not remove.
 
+## R3 · SELinux
+
+- **R3.1** Where the host is Linux, the app shall run its containers with SELinux labelling disabled, so a sandbox can read and write the folders it is given on a host that enforces SELinux, keeping every other isolation option.
+
 ## Out of scope
 
 - CI and release jobs, the fork, README release notes.

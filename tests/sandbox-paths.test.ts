@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { beforeAll, describe, expect, it } from "vitest"
 import { PathRejected, reclaimForHost, removeTree, resolveRequested, resolveTarget } from "../src/main/sandbox/paths"
 import { dockerExecBuffer } from "../src/main/sandbox/taskbox"
-import { SPECIALIST_IMAGE } from "../src/main/sandbox/docker"
+import { SECURITY_OPTS, SPECIALIST_IMAGE } from "../src/main/sandbox/docker"
 
 /* specs/task-sandbox R1.3: a requested path never leaves the source root. */
 
@@ -164,6 +164,10 @@ describe.skipIf(!process.env.HFR_DOCKER)("removing what a container made on a bi
     const r = await dockerExecBuffer([
       "run",
       "--rm",
+      // as the app's sandboxes run: root, under the same security options
+      "--user",
+      "0:0",
+      ...SECURITY_OPTS,
       "--mount",
       `type=bind,source=${dir},target=/t`,
       "--entrypoint",

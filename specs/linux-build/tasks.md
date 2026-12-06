@@ -21,6 +21,9 @@
 - [x] 3.1 (TDD) Hand a folder back to the host user through Docker when its removal is refused on Linux, and route the sandbox's recursive removals through it — R2.1, R2.2
   _Depends 1.1_
 
+- [x] 3.2 (TDD) Run the app's containers with SELinux labelling disabled on Linux, the reclaim container too — R3.1
+  _Reason on openSUSE every bind mount was denied: the sandbox could neither read its target nor write its output_
+
 ## 4 · Running it
 
 - [ ] 4.1 (Unit) Smoke-test the AppImage and the CLI with a real task, fix what breaks, and record the release spec's delta — R1.1, R1.2, R2.1

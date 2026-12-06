@@ -105,6 +105,13 @@ on a folder. Each further Linux defect found gets a task added here with `--reas
 `specs/release/requirements.md` a delta: `- **Out of scope: Linux builds** (MODIFIED) Linux builds in CI and the
 release; local Linux builds are in specs/linux-build.`
 
+**3.2 — SELinux.** Found running the real-Docker test on openSUSE: SELinux denies a container every bind mount
+labelled `user_home_t`/`user_tmp_t`, read-only ones included. Chosen with the user over relabelling (`:Z`), which
+would permanently change the labels of the user's own target folder: `--security-opt label=disable` in `identity()`
+(every app container goes through it) and in the reclaim container, Linux only. Cost, accepted by the user: a
+container that escapes namespaces runs as root on the host without SELinux confining it — the same exposure as
+Docker Desktop, where SELinux does not exist.
+
 ## Constraints
 - Saving API keys needs a Secret Service (GNOME Keyring or KWallet) running.
 - Windows and macOS behaviour must not change: the reclaim path only runs on Linux.

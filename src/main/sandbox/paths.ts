@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process"
 import { lstatSync, readdirSync, realpathSync, rmdirSync, unlinkSync } from "node:fs"
 import { homedir } from "node:os"
 import { isAbsolute, join, parse, relative, resolve, sep } from "node:path"
-import { mountSource, SPECIALIST_IMAGE } from "./docker"
+import { mountSource, SECURITY_OPTS, SPECIALIST_IMAGE } from "./docker"
 
 /*
   A requested path is relative to the source root and stays under it: no `..`, no absolute,
@@ -150,6 +150,7 @@ export function reclaimForHost(dir: string): boolean {
         "DAC_OVERRIDE",
         "--cap-add",
         "FOWNER",
+        ...SECURITY_OPTS,
         "--network",
         "none",
         "--mount",

@@ -47,7 +47,7 @@ describe("task container arguments (R2.2)", () => {
     expect(after("--cap-add")).toEqual(["CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "SETUID", "SETGID", "KILL"])
     expect(args).not.toContain("--read-only")
     expect(args).not.toContain("--privileged")
-    expect(after("--security-opt")).toEqual(["no-new-privileges"])
+    expect(after("--security-opt")).toEqual(["no-new-privileges", ...(process.platform === "linux" ? ["label=disable"] : [])])
     expect(args.join(" ")).not.toMatch(/docker\.sock/)
     for (const flag of ["--memory", "--memory-swap", "--cpus", "--pids-limit", "--storage-opt"]) expect(args).not.toContain(flag)
     expect(after("--name")).toEqual([taskBoxName("t1")])
