@@ -119,6 +119,7 @@ Docker Desktop, where SELinux does not exist.
 ## Constraints
 - Saving API keys needs a Secret Service (GNOME Keyring or KWallet) running.
 - Windows and macOS behaviour must not change: the reclaim path only runs on Linux.
+- SELinux labelling off and the reclaim container are recorded in adr:0031-run-the-apps-containers-on-linux-without-selinux-labels-and-reclaim-root-files.
 
 ## Review focus
 - A folder holding a root-owned FIFO or socket the container left: `chown -R` covers it; the walk already unlinks it.

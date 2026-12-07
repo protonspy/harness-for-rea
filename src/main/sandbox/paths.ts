@@ -124,8 +124,8 @@ function walkRemove(dir: string) {
 /**
   Give a folder a root container wrote back to the user running the app, through a throwaway container that sees only
   that folder: a link inside it resolves in the container, never on the host, and `chown -h` changes a link, not what
-  it points at. It only changes owners; the removal stays in `walkRemove`. False, without Docker, as root or for a
-  path that is not absolute, not a real folder, reached through a link, a file system root, or the home folder. Only
+  it points at. It only changes owners and gives the owner write access; the removal stays in `walkRemove`. False, without Docker, as root or for a
+  path that is not absolute, not a real folder, a link, a file system root, or the home folder. Only
   for a folder the app made and a container cannot replace: never an entry a container named.
 */
 export function reclaimForHost(dir: string): boolean {
@@ -133,11 +133,12 @@ export function reclaimForHost(dir: string): boolean {
   const gid = process.getgid?.()
   if (uid === undefined || gid === undefined || uid === 0) return false
   if (!isAbsolute(dir)) return false
-  const abs = resolve(dir)
-  if (abs === parse(abs).root || abs === resolve(homedir())) return false
-  // Docker resolves a bind source on the host: a link, or a path through one, would hand it what the link points at.
+  // see n-0026
+  let abs: string
   try {
-    if (!lstatSync(abs).isDirectory() || realpathSync.native(abs) !== abs) return false
+    if (!lstatSync(dir).isDirectory()) return false
+    abs = realpathSync.native(dir)
+    if (abs === parse(abs).root || abs === realpathSync.native(homedir())) return false
   } catch {
     return false
   }
@@ -166,15 +167,14 @@ export function reclaimForHost(dir: string): boolean {
         "--mount",
         `type=bind,source=${mountSource(abs)},target=/x`,
         "--entrypoint",
-        "chown",
+        "sh",
         SPECIALIST_IMAGE,
-        "-R",
-        "-h",
+        "-c",
+        // the owner's write bit too, or a read-only folder keeps its entries; GNU chmod -R skips links
+        'chown -R -h "$1" /x && chmod -R u+rwX /x',
+        "sh",
         `${uid}:${gid}`,
-        "/x",
       ],
-      // shortcut: blocks the main process while it runs (seconds for a typical task), make the delete path async if a
-      // huge root-written tree makes it noticeable
       { stdio: "ignore", timeout: 600_000 },
     )
     return r.status === 0

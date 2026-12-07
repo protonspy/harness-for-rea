@@ -23,3 +23,4 @@ Build and run the desktop app and the CLI/TUI on Linux x64, first locally, later
 
 - CI and release jobs, the fork, README release notes.
 - Cheat Engine on Linux, arm64, Flatpak, Snap, RPM.
+- Rootless Docker and Podman: handing a folder back chowns to the host user's id, which a rootless engine maps elsewhere (n-0025).

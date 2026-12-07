@@ -158,7 +158,7 @@ describe.skipIf(process.platform !== "linux" || process.getuid?.() === 0)("a fol
     // a docker on PATH that records being started and succeeds
     const bin = join(top, "bin")
     mkdirSync(bin)
-    writeFileSync(join(bin, "docker"), `#!/bin/sh\ntouch "${join(top, "started")}"\n`, { mode: 0o755 })
+    writeFileSync(join(bin, "docker"), `#!/bin/sh\necho "$@" > "${join(top, "started")}"\n`, { mode: 0o755 })
     const path = process.env.PATH
     process.env.PATH = `${bin}:${path}`
     try {
@@ -167,6 +167,10 @@ describe.skipIf(process.platform !== "linux" || process.getuid?.() === 0)("a fol
       // the fake works: a real folder does start it
       expect(reclaimForHost(join(top, "real"))).toBe(true)
       expect(existsSync(join(top, "started"))).toBe(true)
+      // a link above the folder, such as a linked ~/.config, is the user's: Docker is given the folder's real path
+      symlinkSync(top, join(top, "up"))
+      expect(reclaimForHost(join(top, "up", "real"))).toBe(true)
+      expect(readFileSync(join(top, "started"), "utf8")).toContain(`source=${join(top, "real")},`)
     } finally {
       process.env.PATH = path
     }
@@ -227,6 +231,35 @@ describe.skipIf(!process.env.HFR_DOCKER)("removing what a container made on a bi
     removeTree(join(ask, "x"), () => reclaimForHost(ask))
     expect(existsSync(join(ask, "x"))).toBe(false)
     expect(statSync(join(top, "victim")).uid).toBe(0)
+    removeTree(top)
+  }, 60_000)
+
+  it("removes a read-only folder a root container left, and never changes what a link in it points at (specs/linux-build R2.1)", async () => {
+    const top = realpathSync(mkdtempSync(join(tmpdir(), "hfr-rm-")))
+    const dir = join(top, "scratch")
+    mkdirSync(dir)
+    const victim = join(top, "victim")
+    writeFileSync(victim, "v")
+    chmodSync(victim, 0o400)
+    // as Go's module cache and read-only archive extracts leave it: no write bit, even for the owner
+    const r = await dockerExecBuffer([
+      "run",
+      "--rm",
+      "--user",
+      "0:0",
+      ...SECURITY_OPTS,
+      "--mount",
+      `type=bind,source=${dir},target=/t`,
+      "--entrypoint",
+      "sh",
+      SPECIALIST_IMAGE,
+      "-c",
+      `mkdir -p /t/ro/sub && echo x > /t/ro/sub/f && ln -s ${victim} /t/ro/l && chmod -R a-w /t/ro && chmod 555 /t`,
+    ])
+    expect(r.code).toBe(0)
+    removeTree(dir)
+    expect(existsSync(dir)).toBe(false)
+    expect(statSync(victim).mode & 0o777).toBe(0o400)
     removeTree(top)
   }, 60_000)
 })
