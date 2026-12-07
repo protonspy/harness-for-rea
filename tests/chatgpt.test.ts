@@ -1300,6 +1300,9 @@ describe("ChatGPT / Codex OAuth provider with token sharing (ADR 0030, Issue #2)
       try {
         await expect(core.handlers.saveSettings({ provider: "hopper", model: "" })).rejects.toThrow(/A model must be provided for Hopper/)
         await expect(core.handlers.saveSettings({ specialistProvider: "hopper", specialistModel: "" })).rejects.toThrow(/A model must be provided for Hopper/)
+        // OpenAI-compatible has no default model: switching to it starts empty until one is picked from its list
+        expect((await core.handlers.saveSettings({ provider: "custom", model: "" })).provider).toBe("custom")
+        expect((await core.handlers.saveSettings({ specialistProvider: "custom", specialistModel: "" })).specialistProvider).toBe("custom")
       } finally {
         await core.shutdown()
       }
