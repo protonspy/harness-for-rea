@@ -284,6 +284,23 @@ cd path/to/what/you/analyse
 harness-for-rea
 ```
 
+### Linux x64
+
+There is no Linux release yet; build it from a clone (specs/linux-build):
+
+```bash
+npm install && node node_modules/electron/install.js
+npm run dist:linux   # dist/harness-for-rea-<version>-linux-x64.AppImage and .deb
+```
+
+It needs Docker Engine running and your user in the `docker` group, and a Secret Service (GNOME
+Keyring or KWallet) to store API keys. Rootless Docker and Podman are not supported.
+
+> **Isolation is weaker than on Windows and macOS.** Docker Desktop runs every container inside a
+> virtual machine; on Linux the containers share your kernel, and the app turns SELinux labelling
+> off for them (adr:0031). A program that escapes its container lands on your machine as root. For
+> real malware, run the whole app inside a virtual machine.
+
 ## First run
 
 ```mermaid
