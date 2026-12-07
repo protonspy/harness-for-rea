@@ -3,7 +3,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { getDb } from "../db"
 import type { EventLog } from "../events/log"
-import { identity, limitArgs, loginVolume, mountSource, SPECIALIST_IMAGE } from "./docker"
+import { ASK_CHANNEL, identity, limitArgs, loginVolume, mountSource, SPECIALIST_IMAGE } from "./docker"
 import { bringUp, labelled, OUTPUT_CAP, type ExecBuffer } from "./taskbox"
 import {
   addFiles,
@@ -98,7 +98,7 @@ export function sandboxArgs(name: string, ws: Workspace, limits: BoxLimits, outD
     "--mount",
     `type=bind,source=${mountSource(ws.runDir)},target=/run/hfr,readonly`,
     "--mount",
-    `type=bind,source=${mountSource(askDir(ws.runDir))},target=/run/hfr-ask`,
+    `type=bind,source=${mountSource(askDir(ws.runDir))},target=${ASK_CHANNEL}`,
     "--mount",
     `type=bind,source=${mountSource(outDir)},target=/root/out`,
     "-w",
@@ -175,6 +175,7 @@ export interface TaskSandboxes {
   copy(id: string, requested: string[], prepared: PreparedFile[]): Promise<CopiedFile[] & { notice?: string }>
   run(id: string, command: string, timeoutS?: number): Promise<{ output: string; exitCode: number; truncated: boolean }>
   hold(id: string): Promise<{ box: Box; release: () => Promise<void> }>
+  clearAsk(id: string): Promise<void>
   destroy(id: string): Promise<void>
   ids(): string[]
 }
@@ -241,6 +242,7 @@ export class SpecialistBoxes {
       copy: (id, requested, prepared) => this.copy(id, requested, prepared, taskId),
       run: (id, command, timeoutS) => this.run(id, command, timeoutS, taskId),
       hold: (id) => this.hold(id),
+      clearAsk: (id) => this.clearAsk(id),
       destroy: (id) => this.destroy(id, taskId),
       ids: () => this.ids(),
     }
@@ -341,6 +343,17 @@ export class SpecialistBoxes {
     await this.checkDisk(box)
     if (notice) files.notice = notice
     return files
+  }
+
+  /**
+    Empty a sandbox's ask channel, so an earlier delegation's questions are not answered again (R4.8). Inside the
+    sandbox, never walked from the host: the sandbox may still run and swap an entry for a link, which there resolves
+    among its own files.
+  */
+  async clearAsk(id: string): Promise<void> {
+    const { box } = await this.open(id)
+    const r = await this.exec(["exec", box.name, "find", ASK_CHANNEL, "-mindepth", "1", "-delete"])
+    if (r.code !== 0) throw new SandboxError(`Sandbox ${id} could not clear its ask channel: ${r.stderr.trim()}`)
   }
 
   /** Run a command as root in /work, stopped at its time limit, its output capped (R2.4). */

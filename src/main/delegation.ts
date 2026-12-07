@@ -3,7 +3,6 @@ import {
   closeSync,
   constants,
   copyFileSync,
-  existsSync,
   fstatSync,
   lstatSync,
   mkdirSync,
@@ -42,7 +41,7 @@ import {
   type Mode,
 } from "./sandbox/docker"
 import { applyPatch, makePatch, PatchConflict } from "./sandbox/patch"
-import { PathRejected, reclaimForHost, removeTree } from "./sandbox/paths"
+import { PathRejected } from "./sandbox/paths"
 import { renderPrompt, renderSystemPrompt, scrubPaths } from "./sandbox/prompt"
 import { SandboxError, type Box, type TaskSandboxes } from "./sandbox/specialistbox"
 import { askDir, prepareWorkspace, rebaseSnapshot, writeSystemPrompt, type PreparedFile, type Workspace } from "./sandbox/workspace"
@@ -324,13 +323,6 @@ export function writeIntegrations(runDir: string, offered: OfferedIntegration[],
   }
 }
 
-/** Empty a sandbox's ask channel, so an earlier delegation's questions are not answered again (specs/specialist-sandbox R4.8). */
-function clearAskChannel(ws: Workspace) {
-  const dir = askDir(ws.runDir)
-  // An entry's name is the container's: reclaim the channel the app made, never what the container put in it.
-  for (const name of existsSync(dir) ? readdirSync(dir) : []) removeTree(join(dir, name), () => reclaimForHost(dir))
-}
-
 /**
   The DeepAgents specialist for one delegation (specs/specialist-providers R2.1–R2.4): its container — its own, or the
   orchestrator's sandbox — the MCP servers Claude Code would get started inside it, and the agent on the provider's
@@ -449,7 +441,7 @@ export async function delegate(
         sandbox: o.sandbox.id,
         files: ws.files.map((f) => ({ path: f.path, op: "copy" })),
       })
-      clearAskChannel(ws)
+      await o.sandbox.boxes.clearAsk(o.sandbox.id)
     } else {
       // Under the task's own folder, kept until the task is deleted (specs/task-persistence R3.1, R3.7).
       ws = prepareWorkspace(log.taskDir(o.taskId), o.sourceRoot, o.pkg.files, o.prepared)
