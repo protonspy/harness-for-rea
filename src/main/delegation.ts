@@ -3,7 +3,6 @@ import {
   closeSync,
   constants,
   copyFileSync,
-  existsSync,
   fstatSync,
   lstatSync,
   mkdirSync,
@@ -324,12 +323,6 @@ export function writeIntegrations(runDir: string, offered: OfferedIntegration[],
   }
 }
 
-/** Empty a sandbox's ask channel, so an earlier delegation's questions are not answered again (specs/specialist-sandbox R4.8). */
-function clearAskChannel(ws: Workspace) {
-  const dir = askDir(ws.runDir)
-  for (const name of existsSync(dir) ? readdirSync(dir) : []) rmSync(join(dir, name), { recursive: true, force: true })
-}
-
 /**
   The DeepAgents specialist for one delegation (specs/specialist-providers R2.1–R2.4): its container — its own, or the
   orchestrator's sandbox — the MCP servers Claude Code would get started inside it, and the agent on the provider's
@@ -448,7 +441,7 @@ export async function delegate(
         sandbox: o.sandbox.id,
         files: ws.files.map((f) => ({ path: f.path, op: "copy" })),
       })
-      clearAskChannel(ws)
+      await o.sandbox.boxes.clearAsk(o.sandbox.id)
     } else {
       // Under the task's own folder, kept until the task is deleted (specs/task-persistence R3.1, R3.7).
       ws = prepareWorkspace(log.taskDir(o.taskId), o.sourceRoot, o.pkg.files, o.prepared)

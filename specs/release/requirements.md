@@ -32,4 +32,4 @@ first-run step.
 ## Out of scope
 
 - Signing, notarizing and auto-update.
-- Linux builds.
+- Linux builds in CI and the release (MODIFIED): local Linux builds are in specs/linux-build.

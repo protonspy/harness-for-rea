@@ -16,7 +16,7 @@ import {
 import { electronKeyStore } from "../src/main/keys-electron"
 import { isAppPage, makeDispatcher } from "../src/main/ipc"
 import { contentSecurityPolicy } from "../src/main/csp"
-import { lockNavigation, webPreferences } from "../src/main/window"
+import { appPageUrl, lockNavigation, webPreferences } from "../src/main/window"
 import { API_METHODS, API_SCHEMAS, type Handlers } from "../src/shared/api"
 import { DEFAULT_SETTINGS } from "../src/shared/defaults"
 import { PROVIDERS, resolveBaseUrl } from "../src/shared/providers"
@@ -515,5 +515,18 @@ describe("credentials (R3.1–R3.3)", () => {
     resolveProbe1(false)
     await probe1
     expect(keyStatus().encryption).toBe(true)
+  })
+})
+
+describe("the page's own URL (specs/linux-build)", () => {
+  // a POSIX path is not absolute on Windows, where Node puts the current drive before it
+  it.skipIf(process.platform === "win32")("matches the URL Chromium reports for the page on a POSIX path", () => {
+    expect(appPageUrl("/opt/app/out/renderer/index.html")).toBe("file:///opt/app/out/renderer/index.html")
+    expect(isAppPage("file:///opt/app/out/renderer/index.html#/", appPageUrl("/opt/app/out/renderer/index.html"))).toBe(true)
+  })
+
+  it.skipIf(process.platform !== "win32")("matches the URL Chromium reports for the page on a Windows path", () => {
+    expect(appPageUrl("C:\\app\\out\\renderer\\index.html")).toBe("file:///C:/app/out/renderer/index.html")
+    expect(isAppPage("file:///C:/app/out/renderer/index.html#/", appPageUrl("C:\\app\\out\\renderer\\index.html"))).toBe(true)
   })
 })

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
@@ -8,7 +8,7 @@ import { closeDb, getDb, openDb } from "../src/main/db"
 import { delegate, DelegationRefused, dockerLauncher, type Launcher } from "../src/main/delegation"
 import { EventLog } from "../src/main/events/log"
 import { filesOfStep } from "../src/renderer/src/lib/store"
-import { claudeArgs, containerName, execArgs, SPECIALIST_MODEL, stopArgs } from "../src/main/sandbox/docker"
+import { ASK_CHANNEL, claudeArgs, containerName, execArgs, SPECIALIST_MODEL, stopArgs } from "../src/main/sandbox/docker"
 import { SpecialistBoxes } from "../src/main/sandbox/specialistbox"
 import type { BufferResult, ExecBuffer } from "../src/main/sandbox/taskbox"
 import { askDir, readManifest, sha256 } from "../src/main/sandbox/workspace"
@@ -47,15 +47,23 @@ beforeEach(() => {
   layer = 0
   layerDuringRun = 0
   launches = []
+  execs = []
+  askHost = ""
 })
 afterEach(() => closeDb())
 
-const exec: ExecBuffer = async (args) =>
-  ({
+let execs: string[][] = []
+/** the host side of the ask channel the sandbox under test empties with its find */
+let askHost = ""
+const exec: ExecBuffer = async (args) => {
+  execs.push(args)
+  if (askHost && args[0] === "exec" && args[3] === ASK_CHANNEL) for (const n of readdirSync(askHost)) rmSync(join(askHost, n), { recursive: true })
+  return {
     code: 0,
     stdout: Buffer.from(args[0] === "container" ? `${layer}` : ""),
     stderr: "",
-  }) as BufferResult
+  } as BufferResult
+}
 
 /** what the sandbox's writable layer grows to while the specialist runs */
 let layerDuringRun = 0
@@ -122,10 +130,13 @@ describe("delegating into a sandbox (R4.1, R4.2, R4.8)", () => {
   it("clears the questions and answers an earlier delegation left on the ask channel", async () => {
     const s = boxes()
     const box = await s.create({ cpus: 1, memoryMb: 512, diskMb: 100, pidsLimit: 256 })
+    askHost = askDir(box.ws.runDir)
     writeFileSync(join(askDir(box.ws.runDir), "q-1.json"), "{}")
     writeFileSync(join(askDir(box.ws.runDir), "a-1.json"), "{}")
     await delegate(deps(), { taskId, sourceRoot: root, pkg: pkg(), sandbox: { boxes: s, id: box.id } })
     expect(readdirSync(askDir(box.ws.runDir))).toEqual([])
+    // inside the live sandbox, never walked from the host: a link it swaps in resolves among its own files
+    expect(execs).toContainEqual(["exec", box.name, "find", ASK_CHANNEL, "-mindepth", "1", "-delete"])
     await s.removeAll()
   })
 

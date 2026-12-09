@@ -104,10 +104,15 @@ export function reaEnv(): Record<string, string> {
 */
 export function identity(root: boolean): string[] {
   const caps = ["--cap-drop", "ALL", ...(root ? INSTALL_CAPS.flatMap((c) => ["--cap-add", c]) : [])]
-  return root
-    ? ["--user", "0:0", ...caps, "--security-opt", "no-new-privileges"]
-    : ["--user", `${AGENT_UID}:${AGENT_UID}`, ...caps, "--security-opt", "no-new-privileges", "--read-only"]
+  return root ? ["--user", "0:0", ...caps, ...SECURITY_OPTS] : ["--user", `${AGENT_UID}:${AGENT_UID}`, ...caps, ...SECURITY_OPTS, "--read-only"]
 }
+
+/**
+  On Linux, SELinux (openSUSE, Fedora) denies a container every bind mount labelled as the user's files, so a sandbox
+  could neither read its target nor write its output; its labelling is turned off for the app's containers only,
+  which keep their namespaces, dropped capabilities and no-new-privileges (specs/linux-build R3.1). A no-op without SELinux.
+*/
+export const SECURITY_OPTS = ["--security-opt", "no-new-privileges", ...(process.platform === "linux" ? ["--security-opt", "label=disable"] : [])]
 
 /**
   Isolation shared by the containers the app runs per call: identity, limits, login volume. The network is

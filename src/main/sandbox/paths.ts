@@ -1,5 +1,8 @@
+import { spawnSync } from "node:child_process"
 import { lstatSync, readdirSync, realpathSync, rmdirSync, unlinkSync } from "node:fs"
-import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { homedir } from "node:os"
+import { isAbsolute, join, parse, relative, resolve, sep } from "node:path"
+import { mountSource, SECURITY_OPTS, SPECIALIST_IMAGE } from "./docker"
 
 /*
   A requested path is relative to the source root and stays under it: no `..`, no absolute,
@@ -86,10 +89,21 @@ export function resolveTarget(root: string, requested: string): Resolved {
 
 /**
   Remove a folder a container wrote into, entry by entry, never through a link: a container's symlinks and FIFOs on
-  a Windows bind defeat a recursive `rmSync`, while `unlink` removes each one (specs/task-persistence R4.1). Throws
-  when an entry stays.
+  a Windows bind defeat a recursive `rmSync`, while `unlink` removes each one (specs/task-persistence R4.1). On Linux,
+  what a root container wrote is root's: when that refuses the removal, the folder is handed back to the user through
+  `reclaim` and removed again (specs/linux-build R2.1). Throws when an entry stays.
 */
-export function removeTree(dir: string) {
+export function removeTree(dir: string, reclaim: (dir: string) => boolean = reclaimForHost) {
+  try {
+    walkRemove(dir)
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code
+    if (process.platform !== "linux" || (code !== "EACCES" && code !== "EPERM") || !reclaim(dir)) throw e
+    walkRemove(dir)
+  }
+}
+
+function walkRemove(dir: string) {
   let st
   try {
     st = lstatSync(dir)
@@ -103,6 +117,68 @@ export function removeTree(dir: string) {
     unlinkSync(dir)
     return
   }
-  for (const name of readdirSync(dir)) removeTree(`${dir}/${name}`)
+  for (const name of readdirSync(dir)) walkRemove(`${dir}/${name}`)
   rmdirSync(dir)
+}
+
+/**
+  Give a folder a root container wrote back to the user running the app, through a throwaway container that sees only
+  that folder: a link inside it resolves in the container, never on the host, and `chown -h` changes a link, not what
+  it points at. It only changes owners and gives the owner write access; the removal stays in `walkRemove`. False, without Docker, as root or for a
+  path that is not absolute, not a real folder, a link, a file system root, or the home folder. Only
+  for a folder the app made and a container cannot replace: never an entry a container named.
+*/
+export function reclaimForHost(dir: string): boolean {
+  const uid = process.getuid?.()
+  const gid = process.getgid?.()
+  if (uid === undefined || gid === undefined || uid === 0) return false
+  if (!isAbsolute(dir)) return false
+  // see n-0026
+  let abs: string
+  try {
+    if (!lstatSync(dir).isDirectory()) return false
+    abs = realpathSync.native(dir)
+    if (abs === parse(abs).root || abs === realpathSync.native(homedir())) return false
+  } catch {
+    return false
+  }
+  try {
+    const r = spawnSync(
+      "docker",
+      [
+        "run",
+        "--rm",
+        // the image is the app's: a missing one is an error now, never a pull from a registry
+        "--pull",
+        "never",
+        "--user",
+        "0:0",
+        "--cap-drop",
+        "ALL",
+        "--cap-add",
+        "CHOWN",
+        "--cap-add",
+        "DAC_OVERRIDE",
+        "--cap-add",
+        "FOWNER",
+        ...SECURITY_OPTS,
+        "--network",
+        "none",
+        "--mount",
+        `type=bind,source=${mountSource(abs)},target=/x`,
+        "--entrypoint",
+        "sh",
+        SPECIALIST_IMAGE,
+        "-c",
+        // the owner's write bit too, or a read-only folder keeps its entries; GNU chmod -R skips links
+        'chown -R -h "$1" /x && chmod -R u+rwX /x',
+        "sh",
+        `${uid}:${gid}`,
+      ],
+      { stdio: "ignore", timeout: 600_000 },
+    )
+    return r.status === 0
+  } catch {
+    return false
+  }
 }

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto"
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
-import { PathRejected, resolveRequested, UNSAFE_NAME } from "./paths"
+import { PathRejected, removeTree, resolveRequested, UNSAFE_NAME } from "./paths"
 
 /*
   One delegation's directories under the app's data folder (specs/task-sandbox R1):
@@ -216,5 +216,5 @@ export function writeSystemPrompt(ws: Workspace, system: string): string {
 
 /** Delete the workspace, run directory and snapshot of a delegation (specs/task-sandbox R1.4). */
 export function discardWorkspace(dataDir: string, id: string) {
-  for (const d of Object.values(workspaceDirs(dataDir, id))) rmSync(d, { recursive: true, force: true })
+  for (const d of Object.values(workspaceDirs(dataDir, id))) removeTree(d)
 }

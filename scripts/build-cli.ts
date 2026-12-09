@@ -2,7 +2,7 @@
 //
 //   bun scripts/build-cli.ts package                 the npm package in tui/: dist/main.js, sandbox/, the version
 //   bun scripts/build-cli.ts binary <target> <out>   a standalone binary for a `--compile` target such as
-//                                                    bun-windows-x64, bun-darwin-arm64 or bun-darwin-x64, with
+//                                                    bun-windows-x64, bun-darwin-arm64, bun-darwin-x64 or bun-linux-x64, with
 //                                                    sandbox/ beside it in <out>
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"

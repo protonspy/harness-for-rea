@@ -61,3 +61,6 @@ over this file answers with the example above as well as with the notes. -->
 - n-0021 2026-11-04 #gotcha @src/shared/providers.ts — Hopper's deepseek-v4.1-flash-1017-abliterated is named on withhopper.com/cyber but not in its docs' model list; readiness falls back to a one-token probe if /v1/models omits it
 - n-0022 2026-11-04 #ceiling @src/main/specialist/agent.ts — the DeepAgents specialist skips an MCP server that fails to start and names it only in the init event; fail the delegation if REA proves essential
 - n-0023 2026-11-05 #gotcha @src/main/river.ts — River AI has no public external OAuth or device authorization flow; auth requires a Console API key (adr:0029)
+- n-0024 2026-12-07 #ceiling @src/main/sandbox/paths.ts — reclaimForHost runs docker with spawnSync, blocking the main process while chown runs; make the delete path async if a large root-written tree makes it noticeable
+- n-0025 2026-12-07 #ceiling @src/main/sandbox/paths.ts — reclaimForHost chowns to the host uid, which is wrong under rootless Docker or Podman (uid maps to a subuid); rootless is unsupported, chown to 0:0 there if it is ever needed
+- n-0026 2026-12-07 #gotcha @src/main/sandbox/paths.ts — Docker resolves a bind mount's source on the host: reclaimForHost mounts the realpath and refuses a folder that is itself a link, or chown -R would follow it

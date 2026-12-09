@@ -20,6 +20,7 @@
     "dist": "electron-vite build && electron-builder --win",
     "tui": "bun tui/src/main.tsx",
     "dist:mac": "electron-vite build && electron-builder --mac",
+    "dist:linux": "electron-vite build && electron-builder --linux",
     "cli:package": "bun scripts/build-cli.ts package",
     "cli:binary": "bun scripts/build-cli.ts binary"
   },
@@ -84,5 +85,6 @@
   },
   "dependencies": {
     "@napi-rs/keyring": "^2.1.2"
-  }
+  },
+  "desktopName": "harness-for-rea.desktop"
 }

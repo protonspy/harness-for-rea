@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url"
 import { isAppPage } from "./ipc"
 
 /* The window's hardening: what the renderer may do and where it may go. Its CSP is in csp.ts. */
@@ -6,6 +7,11 @@ import { isAppPage } from "./ipc"
 export interface Contents {
   on(event: "will-navigate", listener: (e: { preventDefault(): void }, url: string) => void): void
   setWindowOpenHandler(handler: (details: { url: string }) => { action: "deny" }): void
+}
+
+/** The packaged page's URL as Chromium reports it: `file:///C:/…` on Windows, `file:///opt/…` elsewhere. */
+export function appPageUrl(file: string): string {
+  return pathToFileURL(file).href
 }
 
 /** The renderer reaches neither Node nor the machine. */

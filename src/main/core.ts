@@ -382,7 +382,8 @@ export async function startCore(host: CoreHost): Promise<Core> {
             }
           }
         } else {
-          if (!m) {
+          // a provider with no default model (OpenAI-compatible) starts empty until one is picked from its list
+          if (!m && PROVIDERS[targetProvider].defaultModel) {
             throw new Error(`A model must be provided for ${PROVIDERS[targetProvider].label}.`)
           }
         }
@@ -397,7 +398,7 @@ export async function startCore(host: CoreHost): Promise<Core> {
             }
           }
         } else if (targetSpecialistProvider !== "claude") {
-          if (!sm) {
+          if (!sm && PROVIDERS[targetSpecialistProvider].defaultModel) {
             throw new Error(`A model must be provided for ${PROVIDERS[targetSpecialistProvider].label}.`)
           }
         }
